@@ -12,7 +12,10 @@ import {
   setPersistence,
   browserLocalPersistence,
   browserSessionPersistence,
+  getAuth,
+  signOut,
 } from "firebase/auth";
+import { initializeApp, deleteApp } from "firebase/app";
 import { auth } from "../firebase-config";
 
 const googleProvider = new GoogleAuthProvider();
@@ -48,6 +51,27 @@ export async function loginUser(email, password, remember = true) {
  */
 export function signupUser(email, password) {
   return createUserWithEmailAndPassword(auth, email, password);
+}
+
+/**
+ * Creates an Auth account on behalf of an admin without touching the admin's
+ * own session. A temporary secondary Firebase app is used because
+ * createUserWithEmailAndPassword on the main auth instance would sign the admin out.
+ * @param {string} email
+ * @param {string} password
+ * @returns {Promise<string>} the new account's UID
+ */
+export async function createAccountAsAdmin(email, password) {
+  const secondaryApp = initializeApp(auth.app.options, `account-creator-${Date.now()}`);
+  try {
+    const secondaryAuth = getAuth(secondaryApp);
+    const credential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+    const uid = credential.user.uid;
+    await signOut(secondaryAuth);
+    return uid;
+  } finally {
+    await deleteApp(secondaryApp);
+  }
 }
 
 /**

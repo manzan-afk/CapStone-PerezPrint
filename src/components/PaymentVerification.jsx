@@ -11,6 +11,7 @@ import { subscribeAllOrders } from "../services/ordersService";
 import { sendPaymentReviewMessage } from "../services/messagingService";
 import { getAllUsers } from "../services/userServices";
 import PaymentBadge from "./PaymentBadge";
+import ImageLightbox from "./ImageLightbox";
 import "./CustomerPayments.css";
 import "./OrderStatusTabs.css";
 import "./PaymentVerification.css";
@@ -471,15 +472,14 @@ function TransactionManagement({ reviewer }) {
                 </span>
                 <span role="cell" data-label="Receipt">
                   {t.receiptUrl ? (
-                    <a
+                    <ImageLightbox
                       className="cpay-thumb"
-                      href={t.receiptUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title="Open full image"
+                      src={t.receiptUrl}
+                      alt="Payment receipt"
+                      title="View full image"
                     >
                       <img src={t.receiptUrl} alt="Payment receipt" loading="lazy" />
-                    </a>
+                    </ImageLightbox>
                   ) : (
                     "—"
                   )}
@@ -622,18 +622,18 @@ function TransactionManagement({ reviewer }) {
             </dl>
 
             {detailsTransaction.receiptUrl && (
-              <a
-                href={detailsTransaction.receiptUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Open full image"
+              <ImageLightbox
+                className="lightbox-trigger--block"
+                src={detailsTransaction.receiptUrl}
+                alt="Payment receipt"
+                title="View full image"
               >
                 <img
                   className="pverify-receipt"
                   src={detailsTransaction.receiptUrl}
                   alt="Payment receipt"
                 />
-              </a>
+              </ImageLightbox>
             )}
 
             <div className="pverify-dialog__actions">

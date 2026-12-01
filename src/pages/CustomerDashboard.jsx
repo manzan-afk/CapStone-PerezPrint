@@ -18,6 +18,9 @@ import {
 import ProfileInfo from "../components/ProfileInfo";
 import CustomerPayments from "../components/CustomerPayments";
 import PaymentBadge from "../components/PaymentBadge";
+import OrderStatusTracker from "../components/OrderStatusTracker";
+import useShopOpen from "../hooks/useShopOpen";
+import { SHOP_CLOSED_MESSAGE } from "../utils/businessHours";
 import { getOrderPaymentStatus } from "../utils/orderStatus";
 import "./CustomerDashboard.css";
 import ConfirmModal from "../components/ConfirmModal";
@@ -77,22 +80,22 @@ export default function CustomerDashboard() {
       ),
     },
     {
-      key: "messages",
-      label: "Messages",
-      icon: (
-        <path
-          fill="currentColor"
-          d="M4 4h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 3v-3H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 2v11h3v1.5l2.5-1.5H20V6H4Zm3 3h10v2H7V9Zm0 4h7v2H7v-2Z"
-        />
-      ),
-    },
-    {
       key: "payments",
       label: "Payments",
       icon: (
         <path
           fill="currentColor"
           d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 4H4V6h16v2Zm0 2v8H4v-8h16Z"
+        />
+      ),
+    },
+    {
+      key: "messages",
+      label: "Messages",
+      icon: (
+        <path
+          fill="currentColor"
+          d="M4 4h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-9l-5 3v-3H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 2v11h3v1.5l2.5-1.5H20V6H4Zm3 3h10v2H7V9Zm0 4h7v2H7v-2Z"
         />
       ),
     },
@@ -766,6 +769,7 @@ function CustomerOverview({ uid, displayName, customerName, onGoToServices, onGo
                     {statusLabel(order.status)}
                   </span>
                 </div>
+                <OrderStatusTracker order={order} />
                 {order.totalPrice != null && (
                   <div className="order-card__meta">
                     <span className="order-card__total">
@@ -797,6 +801,7 @@ function ServicesBrowser({ uid, email, customerName, onOrderPlaced }) {
   const [cartService, setCartService] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const { isOpen: shopOpen, nextOpening } = useShopOpen();
 
   useEffect(() => {
     loadServices();
@@ -836,6 +841,12 @@ function ServicesBrowser({ uid, email, customerName, onOrderPlaced }) {
   return (
     <div className="dashboard-content">
       {error && <div className="svc-browse-error">{error}</div>}
+      {!shopOpen && (
+        <div className="svc-browse-closed" role="status">
+          <strong>{SHOP_CLOSED_MESSAGE}</strong>
+          {nextOpening && <span>{nextOpening}.</span>}
+        </div>
+      )}
 
       {services.length === 0 ? (
         <div className="svc-browse-empty">
@@ -902,7 +913,7 @@ function ServicesBrowser({ uid, email, customerName, onOrderPlaced }) {
                 type="button"
                 className={`svc-card svc-card--clickable ${svc.available === false ? "svc-card--unavailable" : ""}`}
                 onClick={() => setCartService(svc)}
-                disabled={svc.available === false}
+                disabled={svc.available === false || !shopOpen}
               >
                 {svc.available === false && (
                   <span className="svc-card__unavailable">Currently unavailable</span>
@@ -1036,6 +1047,7 @@ function OrderCartModal({ initialService, uid, email, customerName, onClose, onS
   const [submitting, setSubmitting] = useState(false);
   const [uploadNote, setUploadNote] = useState("");
   const [placedOrder, setPlacedOrder] = useState(null);
+  const { isOpen: shopOpen, nextOpening } = useShopOpen();
 
   const allLines = blocks.flatMap(blockLines).filter((l) => l.quantity > 0);
   const pricedLines = allLines.filter((l) => l.lineTotal != null);
@@ -1109,6 +1121,11 @@ function OrderCartModal({ initialService, uid, email, customerName, onClose, onS
     setFilesError("");
     setStatus({ text: "", type: "" });
 
+    if (!shopOpen) {
+      setStatus({ text: `${SHOP_CLOSED_MESSAGE} ${nextOpening}`.trim(), type: "error" });
+      return;
+    }
+
     let valid = true;
     if (allLines.length === 0) {
       setItemsError("Select at least one option and quantity.");
@@ -1168,7 +1185,10 @@ function OrderCartModal({ initialService, uid, email, customerName, onClose, onS
       // TEMPORARY DEBUG — shows the real error so we can diagnose it.
       console.log("ORDER SUBMIT ERROR:", err);
       setStatus({
-        text: `Failed to submit order. (debug: ${err.code || err.message})`,
+        text:
+          err.code === "permission-denied"
+            ? `${SHOP_CLOSED_MESSAGE} ${nextOpening}`.trim()
+            : `Failed to submit order. (debug: ${err.code || err.message})`,
         type: "error",
       });
     } finally {
@@ -1202,6 +1222,13 @@ function OrderCartModal({ initialService, uid, email, customerName, onClose, onS
         </button>
 
         <h3 className="order-modal__title">Build Your Order</h3>
+
+        {!shopOpen && (
+          <div className="svc-browse-closed" role="status">
+            <strong>{SHOP_CLOSED_MESSAGE}</strong>
+            {nextOpening && <span>{nextOpening}.</span>}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="order-form order-form--modal">
           {blocks.map((block) => (
@@ -1671,6 +1698,7 @@ function OrderHistory({ uid, customerName }) {
                 {order.description && (
                   <p className="order-card__desc">{order.description}</p>
                 )}
+                <OrderStatusTracker order={order} />
                 {order.totalPrice != null && (
                   <div className="order-card__meta">
                     <span className="order-card__total">

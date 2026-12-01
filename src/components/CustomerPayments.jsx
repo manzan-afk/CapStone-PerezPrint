@@ -10,6 +10,7 @@ import {
 } from "../services/paymentService";
 import { scanGcashReceipt } from "../services/receiptOcrService";
 import { PAYMENT_STATUS_LABELS, getOrderPaymentStatus } from "../utils/orderStatus";
+import ImageLightbox from "./ImageLightbox";
 import "./CustomerPayments.css";
 
 const MAX_PROOF_BYTES = 5 * 1024 * 1024;
@@ -795,15 +796,14 @@ export default function CustomerPayments({
                 </span>
                 <span role="cell" data-label="Proof">
                   {payment.receiptUrl ? (
-                    <a
+                    <ImageLightbox
                       className="cpay-thumb"
-                      href={payment.receiptUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      src={payment.receiptUrl}
+                      alt="Proof of payment"
                       title="View proof of payment"
                     >
                       <img src={payment.receiptUrl} alt="Proof of payment" loading="lazy" />
-                    </a>
+                    </ImageLightbox>
                   ) : (
                     "—"
                   )}

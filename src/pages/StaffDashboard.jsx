@@ -93,6 +93,16 @@ export default function StaffDashboard() {
       ),
     },
     {
+      key: "payments",
+      label: "Payments",
+      icon: (
+        <path
+          fill="currentColor"
+          d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 15-4-4 1.4-1.4 2.6 2.6 5.6-5.6L18 9.9 11 17Z"
+        />
+      ),
+    },
+    {
       key: "messages",
       label: "Messages",
       icon: (
@@ -119,16 +129,6 @@ export default function StaffDashboard() {
         <path
           fill="currentColor"
           d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2Zm6-6v-5a6 6 0 0 0-4-5.65V4a2 2 0 0 0-4 0v1.35A6 6 0 0 0 6 11v5l-2 2v1h16v-1l-2-2Z"
-        />
-      ),
-    },
-    {
-      key: "payments",
-      label: "Payments",
-      icon: (
-        <path
-          fill="currentColor"
-          d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1 15-4-4 1.4-1.4 2.6 2.6 5.6-5.6L18 9.9 11 17Z"
         />
       ),
     },

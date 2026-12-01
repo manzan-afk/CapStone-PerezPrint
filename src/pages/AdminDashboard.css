@@ -238,6 +238,16 @@
   margin-bottom: 16px;
 }
 
+.um-success {
+  background: #e8f6ec;
+  color: #1e6b36;
+  border: 1px solid #b7e2c3;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
 .um-table-wrap {
   background: var(--white);
   border-radius: 14px;
@@ -613,13 +623,7 @@
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.02em;
-  cursor: pointer;
-  outline: none;
-}
-
-.um-role-badge:disabled {
-  cursor: not-allowed;
-  opacity: 0.85;
+  cursor: default;
 }
 
 .um-role-badge--admin {

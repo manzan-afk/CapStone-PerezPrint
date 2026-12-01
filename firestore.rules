@@ -118,6 +118,7 @@ service cloud.firestore {
         );
 
       allow create: if signedIn() &&
+        shopOpenNow() &&
         request.resource.data.customerId == request.auth.uid &&
         request.resource.data.get("status", "placed") == "placed" &&
         request.resource.data.get("paymentStatus", "unpaid") == "unpaid";
@@ -161,6 +162,43 @@ service cloud.firestore {
           getAfter(/databases/$(database)/documents/payments/$(request.resource.data.paymentId)).data.orderId == orderId &&
           getAfter(/databases/$(database)/documents/payments/$(request.resource.data.paymentId)).data.paymentStatus == "pending"
         );
+    }
+
+    // =========================
+    // BUSINESS HOURS (settings/businessHours, see businessHoursService.js)
+    // Times are minutes since midnight in Philippine Time (UTC+8, no DST).
+    // Orders can only be created while the shop is open; no document or
+    // "enabled" == false means always open. Keep in sync with utils/businessHours.js.
+    // =========================
+    function hoursAllowNow(hours) {
+      let manila = request.time + duration.value(8, 'h');
+      let millis = manila.toMillis();
+      let weekMillis = millis % 604800000; // weeks start on Thursday (1970-01-01)
+      let dayMillis = millis % 86400000;
+      let dayKey = weekMillis < 86400000 ? "thu" :
+        weekMillis < 172800000 ? "fri" :
+        weekMillis < 259200000 ? "sat" :
+        weekMillis < 345600000 ? "sun" :
+        weekMillis < 432000000 ? "mon" :
+        weekMillis < 518400000 ? "tue" : "wed";
+      let day = hours.days[dayKey];
+      return day.get("open", false) &&
+        dayMillis >= day.start * 60000 &&
+        dayMillis < day.end * 60000;
+    }
+
+    function shopOpenNow() {
+      let path = /databases/$(database)/documents/settings/businessHours;
+      return !exists(path) ||
+        !get(path).data.get("enabled", false) ||
+        hoursAllowNow(get(path).data);
+    }
+
+    match /settings/businessHours {
+      allow read: if signedIn();
+
+      allow write: if signedIn() &&
+        userRole() == "admin";
     }
 
     // =========================

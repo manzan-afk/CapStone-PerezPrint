@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { getAllUsers, updateUserProfile } from "../services/userServices";
+import { getAllUsers, createUserProfile } from "../services/userServices";
+import { createAccountAsAdmin, friendlyAuthError } from "../services/authService";
 import {
   getAllServices,
   getAllServiceCategories,
@@ -29,6 +30,7 @@ import OrderDetails from "../components/OrderDetails";
 import OrderImages from "../components/OrderImages";
 import OrderStatusTabs from "../components/OrderStatusTabs";
 import PaymentSettings from "../components/PaymentSettings";
+import BusinessHours from "../components/BusinessHours";
 import PaymentVerification from "../components/PaymentVerification";
 import PaymentBadge from "../components/PaymentBadge";
 import ConfirmModal from "../components/ConfirmModal";
@@ -174,43 +176,6 @@ export default function AdminDashboard() {
 
           <a
             href="#"
-            className={`nav-item ${view === "pickup" ? "nav-item--active" : ""}`}
-            onClick={(e) => {
-              e.preventDefault();
-              setView("pickup");
-              setSidebarOpen(false);
-            }}
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20">
-              <path
-                fill="currentColor"
-                d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Z"
-              />
-            </svg>
-            Pickups
-            <SidebarCountBadge count={orderCounts.readyPickups} label="orders ready for pickup" />
-          </a>
-
-          <a
-            href="#"
-            className={`nav-item ${view === "sales" ? "nav-item--active" : ""}`}
-            onClick={(e) => {
-              e.preventDefault();
-              setView("sales");
-              setSidebarOpen(false);
-            }}
-          >
-            <svg viewBox="0 0 24 24" width="20" height="20">
-              <path
-                fill="currentColor"
-                d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 2v14h14V5H5Zm2 10h2v2H7v-2Zm4-4h2v6h-2v-6Zm4-3h2v9h-2V8Z"
-              />
-            </svg>
-            Sales
-          </a>
-
-          <a
-            href="#"
             className={`nav-item ${view === "payments" ? "nav-item--active" : ""}`}
             onClick={(e) => {
               e.preventDefault();
@@ -244,6 +209,61 @@ export default function AdminDashboard() {
               />
             </svg>
             Payment Settings
+          </a>
+
+          <a
+            href="#"
+            className={`nav-item ${view === "businessHours" ? "nav-item--active" : ""}`}
+            onClick={(e) => {
+              e.preventDefault();
+              setView("businessHours");
+              setSidebarOpen(false);
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <path
+                fill="currentColor"
+                d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7Z"
+              />
+            </svg>
+            Business Hours
+          </a>
+
+          <a
+            href="#"
+            className={`nav-item ${view === "pickup" ? "nav-item--active" : ""}`}
+            onClick={(e) => {
+              e.preventDefault();
+              setView("pickup");
+              setSidebarOpen(false);
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <path
+                fill="currentColor"
+                d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 8h14v10H5V10Z"
+              />
+            </svg>
+            Pickups
+            <SidebarCountBadge count={orderCounts.readyPickups} label="orders ready for pickup" />
+          </a>
+
+          <a
+            href="#"
+            className={`nav-item ${view === "sales" ? "nav-item--active" : ""}`}
+            onClick={(e) => {
+              e.preventDefault();
+              setView("sales");
+              setSidebarOpen(false);
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20">
+              <path
+                fill="currentColor"
+                d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 2v14h14V5H5Zm2 10h2v2H7v-2Zm4-4h2v6h-2v-6Zm4-3h2v9h-2V8Z"
+              />
+            </svg>
+            Sales
           </a>
 
           <a
@@ -363,6 +383,8 @@ export default function AdminDashboard() {
                 ? "Payments"
                 : view === "paymentSettings"
                 ? "Payment Settings"
+                : view === "businessHours"
+                ? "Business Hours"
                 : view === "profile"
                 ? "Personal Information"
                 : "Messages"}
@@ -399,6 +421,8 @@ export default function AdminDashboard() {
         {view === "payments" && <PaymentVerification />}
 
         {view === "paymentSettings" && <PaymentSettings />}
+
+        {view === "businessHours" && <BusinessHours />}
 
         {view === "pickup" && <PickupOrders />}
 
@@ -965,7 +989,8 @@ function UserManagement({ currentUid }) {
   const [pageSize, setPageSize] = useState(12);
   const [page, setPage] = useState(1);
 
-  const [savingId, setSavingId] = useState(null);
+  const [staffModalOpen, setStaffModalOpen] = useState(false);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     loadUsers();
@@ -994,20 +1019,6 @@ function UserManagement({ currentUid }) {
   function initial(u) {
     const name = displayName(u);
     return name.charAt(0).toUpperCase() || "?";
-  }
-
-  async function handleRoleChange(uid, newRole) {
-    setSavingId(uid);
-    setUsers((prev) =>
-      prev.map((u) => (u.id === uid ? { ...u, role: newRole } : u))
-    );
-    try {
-      await updateUserProfile(uid, { role: newRole });
-    } catch (err) {
-      setError("Failed to update role. Please try again.");
-    } finally {
-      setSavingId(null);
-    }
   }
 
   // Filter by search term (name or email) and role
@@ -1044,12 +1055,23 @@ function UserManagement({ currentUid }) {
   return (
     <div className="dashboard-content">
       {error && <div className="um-error">{error}</div>}
+      {notice && <div className="um-success">{notice}</div>}
 
       <div className="um-management-heading">
         <div>
           <h3>User directory</h3>
           <p>Manage account roles and access.</p>
         </div>
+        <button
+          type="button"
+          className="um-add-user-btn"
+          onClick={() => {
+            setNotice("");
+            setStaffModalOpen(true);
+          }}
+        >
+          + Add staff account
+        </button>
       </div>
 
       <div className="um-role-tabs" role="group" aria-label="Filter users by role">
@@ -1139,17 +1161,9 @@ function UserManagement({ currentUid }) {
                 </div>
 
                 <div className="um-card__bottom">
-                  <select
-                    className={`um-role-badge um-role-badge--${role}`}
-                    value={role}
-                    onChange={(e) => handleRoleChange(u.id, e.target.value)}
-                    disabled={isYou || savingId === u.id}
-                    title={isYou ? "You can't change your own role" : "Change role"}
-                  >
-                    <option value="customer">CUSTOMER</option>
-                    <option value="staff">STAFF</option>
-                    <option value="admin">ADMIN</option>
-                  </select>
+                  <span className={`um-role-badge um-role-badge--${role}`}>
+                    {role.toUpperCase()}
+                  </span>
                   <span className="um-card__id" title={u.id}>
                     ID: {u.id.slice(0, 6)}
                   </span>
@@ -1188,6 +1202,199 @@ function UserManagement({ currentUid }) {
           </div>
         </div>
       )}
+
+      {staffModalOpen && (
+        <CreateStaffModal
+          onClose={() => setStaffModalOpen(false)}
+          onCreated={(staff) => {
+            setUsers((prev) => [...prev, staff]);
+            setStaffModalOpen(false);
+            setNotice(`Staff account created for ${staff.email}.`);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+const STAFF_NAME_PATTERN = /^[A-Za-zÀ-ÖØ-öø-ÿ\s'-]{2,}$/;
+const STAFF_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function CreateStaffModal({ onClose, onCreated }) {
+  const [form, setForm] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    password: "",
+    confirmPassword: "",
+  });
+  const [showPassword, setShowPassword] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  function setField(field) {
+    return (e) => setForm((prev) => ({ ...prev, [field]: e.target.value }));
+  }
+
+  function validate() {
+    if (!STAFF_NAME_PATTERN.test(form.firstName.trim())) return "Enter a valid first name.";
+    if (!STAFF_NAME_PATTERN.test(form.lastName.trim())) return "Enter a valid last name.";
+    if (!STAFF_EMAIL_PATTERN.test(form.email.trim())) return "Enter a valid email address.";
+    if (form.password.length < 8) return "Password must be at least 8 characters long.";
+    if (!/[A-Z]/.test(form.password) || !/[a-z]/.test(form.password) || !/[0-9]/.test(form.password)) {
+      return "Password must include an uppercase letter, a lowercase letter, and a number.";
+    }
+    if (/\s/.test(form.password)) return "Password cannot contain spaces.";
+    if (form.password !== form.confirmPassword) return "Passwords do not match.";
+    return "";
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (saving) return;
+
+    const validationError = validate();
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+
+    setSaving(true);
+    setFormError("");
+    const email = form.email.trim().toLowerCase();
+    let uid;
+    try {
+      uid = await createAccountAsAdmin(email, form.password);
+    } catch (err) {
+      setFormError(friendlyAuthError(err?.code));
+      setSaving(false);
+      return;
+    }
+
+    const profile = {
+      firstName: form.firstName.trim(),
+      lastName: form.lastName.trim(),
+      phone: form.phone.trim(),
+      email,
+      role: "staff",
+      emailOtpVerified: true,
+      agreedToPrivacyPolicy: true,
+      agreedToPrivacyPolicyAt: new Date().toISOString(),
+    };
+
+    try {
+      await createUserProfile(uid, profile);
+      onCreated({ id: uid, ...profile });
+    } catch {
+      setFormError(
+        "The login was created but the staff profile could not be saved. Check Firestore permissions, then try again."
+      );
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="order-modal-overlay" onClick={saving ? undefined : onClose}>
+      <div className="order-modal service-modal" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          className="order-modal__close"
+          onClick={onClose}
+          disabled={saving}
+          aria-label="Close"
+        >
+          ✕
+        </button>
+
+        <h3 className="order-modal__title">Add Staff Account</h3>
+
+        <form onSubmit={handleSubmit} className="order-form order-form--modal">
+          <div className="svc-modal-section">
+            <label className="field-label" htmlFor="staffFirstName">First name</label>
+            <input
+              id="staffFirstName"
+              type="text"
+              className="order-select"
+              value={form.firstName}
+              onChange={setField("firstName")}
+              autoComplete="off"
+              required
+            />
+
+            <label className="field-label" htmlFor="staffLastName">Last name</label>
+            <input
+              id="staffLastName"
+              type="text"
+              className="order-select"
+              value={form.lastName}
+              onChange={setField("lastName")}
+              autoComplete="off"
+              required
+            />
+
+            <label className="field-label" htmlFor="staffEmail">Email</label>
+            <input
+              id="staffEmail"
+              type="email"
+              className="order-select"
+              value={form.email}
+              onChange={setField("email")}
+              autoComplete="off"
+              required
+            />
+
+            <label className="field-label" htmlFor="staffPhone">
+              Phone <span className="field-label__hint">(optional)</span>
+            </label>
+            <input
+              id="staffPhone"
+              type="tel"
+              className="order-select"
+              value={form.phone}
+              onChange={setField("phone")}
+              autoComplete="off"
+            />
+
+            <label className="field-label" htmlFor="staffPassword">Temporary password</label>
+            <input
+              id="staffPassword"
+              type={showPassword ? "text" : "password"}
+              className="order-select"
+              value={form.password}
+              onChange={setField("password")}
+              autoComplete="new-password"
+              required
+            />
+
+            <label className="field-label" htmlFor="staffConfirmPassword">Confirm password</label>
+            <input
+              id="staffConfirmPassword"
+              type={showPassword ? "text" : "password"}
+              className="order-select"
+              value={form.confirmPassword}
+              onChange={setField("confirmPassword")}
+              autoComplete="new-password"
+              required
+            />
+
+            <label className="svc-availability">
+              <input
+                type="checkbox"
+                checked={showPassword}
+                onChange={(e) => setShowPassword(e.target.checked)}
+              />
+              <span>Show password</span>
+            </label>
+          </div>
+
+          <div className="field-error">{formError}</div>
+
+          <button type="submit" className="login-btn order-submit-btn" disabled={saving}>
+            {saving ? "Creating..." : "Create Staff Account"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

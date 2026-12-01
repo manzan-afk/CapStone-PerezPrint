@@ -228,6 +228,19 @@
 
 /* ---------- Services (customer browse view) ---------- */
 
+.svc-browse-closed {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #fff4e0;
+  color: #8a4b08;
+  border: 1px solid #f6d7a8;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
 .svc-browse-error {
   background: #fdecea;
   color: #b3261e;

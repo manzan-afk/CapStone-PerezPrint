@@ -4,6 +4,7 @@ import {
   savePaymentSettings,
   uploadPaymentQr,
 } from "../services/paymentService";
+import { cropImageToQr } from "../utils/cropQrImage";
 import "./CustomerPayments.css";
 import "./PaymentSettings.css";
 
@@ -47,13 +48,32 @@ export default function PaymentSettings() {
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
   }, []);
 
-  function handleFileChange(event) {
-    const file = event.target.files?.[0] || null;
+  async function handleFileChange(event) {
+    const selected = event.target.files?.[0] || null;
+    setErrors((previous) => ({ ...previous, qr: "" }));
+    setStatus({ text: "", type: "" });
+
+    let file = selected;
+    if (selected) {
+      try {
+        const cropped = await cropImageToQr(selected);
+        if (cropped) {
+          file = cropped;
+        } else {
+          setStatus({
+            text: "Couldn't find a QR code to crop, so the image was used as is. Upload a clearer image if needed.",
+            type: "error",
+          });
+        }
+      } catch (err) {
+        console.error("Failed to crop QR image:", err);
+      }
+    }
+
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
     previewRef.current = file ? URL.createObjectURL(file) : "";
     setQrPreview(previewRef.current);
     setQrFile(file);
-    setErrors((previous) => ({ ...previous, qr: "" }));
   }
 
   function clearSelectedFile() {

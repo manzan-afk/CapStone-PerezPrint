@@ -1,0 +1,68 @@
+.bizhours {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.bizhours .cpay-card__header {
+  text-align: center;
+}
+
+.bizhours__enable {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bizhours__enable small {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  color: #6b7280;
+}
+
+.bizhours__days {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bizhours__days--off {
+  opacity: 0.55;
+}
+
+.bizhours__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border: 1px solid #e2e5ea;
+  border-radius: 8px;
+}
+
+.bizhours__day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 130px;
+  font-weight: 600;
+}
+
+.bizhours__times {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bizhours__times .cpay-input {
+  width: auto;
+}
+
+.bizhours__closed {
+  color: #9aa1ad;
+  font-size: 13px;
+}
